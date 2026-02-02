@@ -1,0 +1,74 @@
+from django.db import migrations, models
+import django.db.models.deletion
+from decimal import Decimal
+import django.utils.timezone
+
+
+class Migration(migrations.Migration):
+    initial = True
+
+    dependencies = [
+        ("accounts", "0001_initial"),
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name="Book",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("isbn", models.CharField(blank=True, max_length=50, null=True, unique=True)),
+                ("title", models.CharField(max_length=255)),
+                ("author", models.CharField(max_length=255)),
+                ("category", models.CharField(blank=True, max_length=100, null=True)),
+                ("total_copies", models.PositiveIntegerField(default=1)),
+                ("available_copies", models.PositiveIntegerField(default=1)),
+                ("shelf_location", models.CharField(blank=True, max_length=100, null=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+            ],
+        ),
+        migrations.CreateModel(
+            name="Member",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("member_code", models.CharField(editable=False, max_length=15, unique=True)),
+                ("full_name", models.CharField(max_length=255)),
+                ("phone", models.CharField(max_length=30)),
+                ("email", models.EmailField(blank=True, max_length=254, null=True)),
+                ("address", models.TextField(blank=True, null=True)),
+                ("status", models.CharField(choices=[("ACTIVE", "Active"), ("SUSPENDED", "Suspended")], default="ACTIVE", max_length=20)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+            ],
+        ),
+        migrations.CreateModel(
+            name="BorrowTransaction",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("issue_date", models.DateTimeField(auto_now_add=True)),
+                ("due_date", models.DateTimeField()),
+                ("return_date", models.DateTimeField(blank=True, null=True)),
+                ("fine_amount", models.DecimalField(decimal_places=2, default=Decimal("0.00"), max_digits=10)),
+                ("fine_status", models.CharField(choices=[("UNPAID", "Unpaid"), ("PARTIAL", "Partial"), ("PAID", "Paid")], default="UNPAID", max_length=10)),
+                ("notes", models.TextField(blank=True, null=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("book", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="transactions", to="library.book")),
+                ("issued_by", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="issued_transactions", to="accounts.user")),
+                ("member", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="transactions", to="library.member")),
+            ],
+            options={
+                "ordering": ["-issue_date"],
+            },
+        ),
+        migrations.CreateModel(
+            name="FinePayment",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("amount_paid", models.DecimalField(decimal_places=2, max_digits=10)),
+                ("paid_at", models.DateTimeField(auto_now_add=True)),
+                ("received_by", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="fine_payments", to="accounts.user")),
+                ("transaction", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="payments", to="library.borrowtransaction")),
+            ],
+        ),
+    ]
